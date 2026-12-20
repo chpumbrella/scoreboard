@@ -97,6 +97,7 @@ tr.detail.hl>td{background:color-mix(in srgb,var(--hl) 50%,var(--surface))}
 .muted{color:var(--muted)}
 .tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--chip);color:var(--muted);margin-left:6px;vertical-align:1px}
 .tag.auto{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}
+.left{margin-left:9px;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap}
 .tag.warn{background:var(--maple);color:#fff}
 .cols2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 ol.roster{margin:0;padding:0;list-style:none}
@@ -170,6 +171,7 @@ function usd(n){var r=Math.round(n*100)/100;return "$"+(Number.isInteger(r)?r:r.
 function usdSigned(n){return n<0?"−"+usd(-n):usd(n)}
 function day(iso){var d=new Date(iso+"T12:00:00");return d.toLocaleDateString(undefined,{month:"short",day:"numeric"})}
 function dayLong(iso){var d=new Date(iso+"T12:00:00");return d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})}
+function dayShort(iso){var d=new Date(iso+"T12:00:00");return d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})}
 function isHl(p){return state.hl&&state.hl===p}
 function hlc(p){return isHl(p)?" hl":""}
 function byId(list,id){for(var i=0;i<list.length;i++)if(list[i].id===id)return list[i]}
@@ -241,9 +243,12 @@ function weekly(){
     var body=w.rows.map(function(r){
       var key="w:"+w.id+":"+r.player,open=!!state.open[key];
       var prize=r.prize?(live?'<span class="muted">Would win </span>':"")+usd(r.prize):"";
-      var games=r.games.length?'<table><thead><tr><th>Date</th><th>Team</th><th>Result</th><th>Opponent</th><th class="num">Score</th></tr></thead><tbody>'+r.games.map(function(g){
-        return "<tr><td>"+day(g.d)+"</td><td>"+esc(g.t)+"</td><td><b>"+g.r+"</b></td><td>"+esc(g.o)+'</td><td class="num">'+esc(g.s)+"</td></tr>"}).join("")+"</tbody></table>":'<span class="muted">No games yet.</span>';
-      return '<tr class="prow'+(r.house?" house":"")+hlc(r.player)+'" data-key="'+esc(key)+'" data-p="'+esc(r.player)+'"><td class="place">'+esc(r.label)+'</td><td class="name"><button class="rowbtn" aria-expanded="'+open+'">'+esc(r.player)+'</button></td><td class="num">'+rec(r.w,r.l)+'</td><td class="num">'+pct(r.pct)+'</td><td class="num money">'+prize+"</td></tr>"+
+      var ups=(r.up||[]).length?'<h4>Still to play ('+r.up.length+')</h4><table style="margin-bottom:12px"><thead><tr><th>Date</th><th>Time (ET)</th><th>Team</th><th>Opponent</th></tr></thead><tbody>'+r.up.map(function(g){
+        return "<tr><td>"+dayShort(g.d)+"</td><td>"+esc(g.tm||"TBA")+"</td><td>"+esc(g.t)+"</td><td>"+esc(g.o)+(g.d1?"":'<span class="tag" title="A win over a team outside Division I does not count">non-D-I</span>')+"</td></tr>"}).join("")+"</tbody></table>":(live&&!r.house?'<p class="muted" style="margin:0 0 10px">No more games scheduled this week.</p>':"");
+      var played=r.games.length?(r.up&&r.up.length?"<h4>Played</h4>":"")+'<table><thead><tr><th>Date</th><th>Team</th><th>Result</th><th>Opponent</th><th class="num">Score</th></tr></thead><tbody>'+r.games.map(function(g){
+        return "<tr><td>"+day(g.d)+"</td><td>"+esc(g.t)+"</td><td><b>"+g.r+"</b></td><td>"+esc(g.o)+'</td><td class="num">'+esc(g.s)+"</td></tr>"}).join("")+"</tbody></table>":(live?"":'<span class="muted">No games yet.</span>');
+      var games=ups+played;
+      return '<tr class="prow'+(r.house?" house":"")+hlc(r.player)+'" data-key="'+esc(key)+'" data-p="'+esc(r.player)+'"><td class="place">'+esc(r.label)+'</td><td class="name"><button class="rowbtn" aria-expanded="'+open+'">'+esc(r.player)+'</button>'+(live&&r.left?'<span class="left">'+r.left+" left</span>":"")+'</td><td class="num">'+rec(r.w,r.l)+'</td><td class="num">'+pct(r.pct)+'</td><td class="num money">'+prize+"</td></tr>"+
         '<tr class="detail'+hlc(r.player)+'" data-p="'+esc(r.player)+'"'+(open?"":" hidden")+'><td colspan="5">'+games+"</td></tr>";
     }).join("");
     out+='<div class="tablewrap"><table><thead><tr><th>Place</th><th>Player</th><th class="num">W–L</th><th class="num">Pct</th><th class="num">'+(w.prize?(live?"Would win":"Prize"):"")+"</th></tr></thead><tbody>"+body+'</tbody></table></div><p class="legend"><b>W*</b> is a win over a team outside Division I. It is shown but does not count. Losses always count.</p>';
@@ -260,14 +265,14 @@ function weekly(){
 function teamRows(q){
   q=q.trim().toLowerCase();
   var rows=state.data.teams.filter(function(t){return !q||t.team.toLowerCase().indexOf(q)>-1||t.owners.some(function(o){return o.player.toLowerCase().indexOf(q)>-1})});
-  if(!rows.length)return '<tr><td colspan="4" class="muted">No team or owner matches “'+esc(q)+"”.</td></tr>";
+  if(!rows.length)return '<tr><td colspan="5" class="muted">No team or owner matches “'+esc(q)+"”.</td></tr>";
   return rows.map(function(t){
-    return "<tr><td class=\"name\">"+esc(t.team)+'</td><td class="num">'+rec(t.h1[0],t.h1[1])+'</td><td class="num">'+rec(t.h2[0],t.h2[1])+"</td><td>"+t.owners.map(function(o){
+    return "<tr><td class=\"name\">"+esc(t.team)+'</td><td class="num">'+rec(t.h1[0],t.h1[1])+'</td><td class="num">'+rec(t.h2[0],t.h2[1])+'</td><td class="hide-sm">'+(t.next?dayShort(t.next.d)+(t.next.tm?" · "+esc(t.next.tm):"")+" vs "+esc(t.next.o):'<span class="muted">—</span>')+"</td><td>"+t.owners.map(function(o){
       var part=o.halves==="both"?"":' <span class="muted">('+(o.halves==="1"?"1st half":"2nd half")+")</span>";
       return '<span class="'+(isHl(o.player)?"money":"")+'">'+esc(o.player)+part+"</span>"}).join(", ")+"</td></tr>"}).join("");
 }
 function teams(){
-  return '<h2>Teams</h2><p class="lead">Every drafted team with its record in each half. A second owner is common.</p><input class="search" id="tq" type="search" placeholder="Search a team or an owner" value="'+esc(state.teamQuery)+'" aria-label="Search teams"><div class="tablewrap"><table><thead><tr><th>Team</th><th class="num">1st half</th><th class="num">2nd half</th><th>Owners</th></tr></thead><tbody id="tbody-teams">'+teamRows(state.teamQuery)+"</tbody></table></div>";
+  return '<h2>Teams</h2><p class="lead">Every drafted team with its record in each half and its next scheduled game (Eastern time). A second owner is common.</p><input class="search" id="tq" type="search" placeholder="Search a team or an owner" value="'+esc(state.teamQuery)+'" aria-label="Search teams"><div class="tablewrap"><table><thead><tr><th>Team</th><th class="num">1st half</th><th class="num">2nd half</th><th class="hide-sm">Next game</th><th>Owners</th></tr></thead><tbody id="tbody-teams">'+teamRows(state.teamQuery)+"</tbody></table></div>";
 }
 
 /* ---------- Money ---------- */
