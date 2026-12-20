@@ -9,8 +9,10 @@ Three layers:
   3. A synthetic full season whose results are recomputed independently
      (plain loops, no shared code) and compared with build.py's output.
 """
+import contextlib
 import csv
 import datetime as dt
+import io
 import json
 import os
 import shutil
@@ -927,6 +929,132 @@ class CommandLine(unittest.TestCase):
             d = json.load(f)
         self.assertEqual(d["league"], {"name": "CHP", "season": "2026–27"})
         self.assertEqual(d["current_week"], "7")
+
+
+# ------------------------------------------------------- games still to play
+def S(date, home, away, hour=19, status="scheduled", **kw):
+    """A game that has not been played yet (no scores)."""
+    _gid[0] += 1
+    g = {"id": _gid[0], "startDate": utc(date, hour), "status": status, "homeTeam": home, "homePoints": None,
+         "homeConference": "C", "awayTeam": away, "awayPoints": None, "awayConference": "C",
+         "tournament": "", "gameNotes": ""}
+    g.update(kw)
+    return g
+
+
+class StillToPlay(unittest.TestCase):
+    def league(self):
+        return make_L({"P": ["A", "Z"], "Q": ["B"], "H": ["Hteam"]}, settings={"house_players": ["H"]})
+
+    def up(self, d, player, week="1"):
+        return row(d, week, player)["up"]
+
+    def test_scheduled_games_listed_in_date_time_order_with_eastern_times(self):
+        games = [S("2026-11-06", "A", "o1", hour=21) | {"startDate": utc("2026-11-06", 21) .replace("00:00.000Z", "30:00.000Z")},
+                 S("2026-11-05", "o2", "Z", hour=12), S("2026-11-05", "o3", "A", hour=19)]
+        d = run(self.league(), games, "2026-11-04")
+        ups = self.up(d, "P")
+        self.assertEqual([(g["d"], g["tm"], g["t"], g["o"]) for g in ups],
+                         [("2026-11-05", "12:00 PM", "Z", "o2"), ("2026-11-05", "7:00 PM", "A", "o3"),
+                          ("2026-11-06", "9:30 PM", "A", "o1")])
+        self.assertEqual(row(d, "1", "P")["left"], 3)
+        self.assertEqual(row(d, "1", "Q")["left"], 0)
+
+    def test_only_unplayed_playable_games_in_the_live_week(self):
+        games = [S("2026-11-05", "A", "ok"),
+                 S("2026-11-05", "A", "cancelled", status="canceled"),
+                 S("2026-11-05", "A", "postponed", status="Postponed"),
+                 S("2026-11-10", "A", "next_week"),                      # next week: not in this week's list
+                 G("2026-11-04", "A", "already_final"),                  # finished today: not "still to play"
+                 S("2026-11-03", "A", "old_unplayed")]                   # in the past and never played
+        d = run(self.league(), games, "2026-11-04")
+        self.assertEqual([g["o"] for g in self.up(d, "P")], ["ok"])
+
+    def test_game_in_progress_today_is_still_to_play_but_not_in_the_record(self):
+        live = S("2026-11-04", "A", "o1", status="in progress", homePoints=30, awayPoints=28)
+        d = run(self.league(), [live], "2026-11-04")
+        self.assertEqual(len(self.up(d, "P")), 1)
+        self.assertEqual((row(d, "1", "P")["w"], row(d, "1", "P")["l"]), (0, 0))
+
+    def test_non_d1_opponent_flagged_and_date_only_start_has_no_time(self):
+        small = S("2026-11-05", "A", "Small U", awayConference="")
+        dateonly = S("2026-11-06", "A", "o9") | {"startDate": "2026-11-06"}
+        d = run(self.league(), [small, dateonly], "2026-11-04")
+        ups = self.up(d, "P")
+        self.assertEqual([g["d1"] for g in ups], [False, True])
+        self.assertEqual([g["tm"] for g in ups], ["7:00 PM", None])
+
+    def test_two_pool_teams_meet_each_listed_for_its_owner_and_duplicates_collapse(self):
+        g = S("2026-11-05", "A", "B")
+        d = run(self.league(), [g, dict(g)], "2026-11-04")
+        self.assertEqual([(x["t"], x["o"]) for x in self.up(d, "P")], [("A", "B")])
+        self.assertEqual([(x["t"], x["o"]) for x in self.up(d, "Q")], [("B", "A")])
+
+    def test_finished_weeks_and_upcoming_weeks_have_no_list(self):
+        games = [S("2026-11-05", "A", "o1"), S("2026-11-13", "A", "o2")]
+        d = run(self.league(), games, "2026-11-12")           # week 1 final, week 2 live
+        self.assertEqual(self.up(d, "P", "1"), [])
+        self.assertEqual(row(d, "1", "P")["left"], 0)
+        self.assertEqual([g["o"] for g in self.up(d, "P", "2")], ["o2"])
+        self.assertEqual(self.up(d, "P", "3"), [])
+
+    def test_game_after_a_pretend_today_counts_as_not_played_yet(self):
+        future_final = G("2026-11-06", "A", "o1")             # has scores, but is after "today"
+        d = run(self.league(), [future_final], "2026-11-04")
+        self.assertEqual(len(self.up(d, "P")), 1)
+        self.assertEqual((row(d, "1", "P")["w"], row(d, "1", "P")["l"]), (0, 0))
+
+    def test_second_half_uses_second_half_team(self):
+        weeks = [("1", "2026-11-02", 1, True), ("2", "2027-01-04", 2, True), ("Postseason", "2027-03-15", 2, False)]
+        L = make_L({"P": [("A", "B")]}, weeks=weeks)
+        d = run(L, [S("2027-01-06", "A", "o1"), S("2027-01-07", "B", "o2")], "2027-01-05")
+        self.assertEqual([(g["t"], g["o"]) for g in self.up(d, "P", "2")], [("B", "o2")])
+
+    def test_teams_tab_next_game_is_the_earliest_including_later_weeks(self):
+        games = [S("2026-11-17", "A", "late"), S("2026-11-10", "A", "next")]
+        d = run(self.league(), games, "2026-11-04")
+        t = {x["team"]: x for x in d["teams"]}
+        self.assertEqual((t["A"]["next"]["o"], t["A"]["next"]["d"]), ("next", "2026-11-10"))
+        self.assertIsNone(t["Z"]["next"])
+
+    def test_fetch_window_reaches_two_days_past_the_end_of_the_week(self):
+        L = self.league()
+        wk = L["weeks"]
+        self.assertEqual(build.fetch_end(wk, dt.date(2026, 11, 4)), dt.date(2026, 11, 10))   # week 1 ends Nov 8
+        self.assertEqual(build.fetch_end(wk, dt.date(2026, 10, 20)), dt.date(2026, 11, 10))  # before the season
+        self.assertEqual(build.fetch_end(wk, dt.date(2027, 3, 20)), dt.date(2027, 3, 22))    # postseason: no end date
+
+    def test_run_passes_the_week_end_to_the_download(self):
+        seen = {}
+
+        def fake(args, season_start, today, cache_dir, end=None):
+            seen["end"] = end
+            return [], []
+        args = mock.Mock(today="2026-12-19", league_dir=LEAGUE, cache_dir="x", games_file=None, teams_file=None,
+                         out=os.path.join(tempfile.mkdtemp(), "d.json"))
+        with mock.patch.object(build, "load_games_and_teams", fake), \
+                contextlib.redirect_stdout(io.StringIO()):
+            build.run(args)
+        self.assertGreater(seen["end"], dt.date(2026, 12, 21))
+
+    def test_cache_restart_point_ignores_scheduled_future_games(self):
+        finished = {"id": 1, "startDate": "2026-11-03T00:00:00Z", "status": "final", "homeTeam": "A",
+                    "homePoints": 70, "awayTeam": "B", "awayPoints": 60}
+        scheduled = {"id": 2, "startDate": "2026-11-20T01:00:00Z", "status": "scheduled", "homeTeam": "C",
+                     "homePoints": None, "awayTeam": "D", "awayPoints": None}
+        calls = []
+
+        def fake(path, params, key):
+            calls.append((path, params))
+            return [{"school": "A", "conference": "X"}] if path == "/teams" else [finished, scheduled]
+        cache = tempfile.mkdtemp()
+        args = mock.Mock(games_file=None, teams_file=None)
+        with mock.patch.dict(os.environ, {"CBBD_API_KEY": "k"}), mock.patch.object(build, "http_get_json", fake):
+            build.load_games_and_teams(args, dt.date(2026, 11, 1), dt.date(2026, 11, 5), cache)
+            build.load_games_and_teams(args, dt.date(2026, 11, 1), dt.date(2026, 11, 9), cache)
+        games_calls = [c for c in calls if c[0] == "/games"]
+        # Nov 20 is a scheduled game; the restart point must come from the finished Nov 3 game (minus 3 days)
+        self.assertEqual(games_calls[1][1]["startDateRange"], "2026-10-31")
 
 
 if __name__ == "__main__":

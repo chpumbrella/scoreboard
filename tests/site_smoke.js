@@ -51,6 +51,20 @@ const ok = (c, m) => { if (!c) { fails++; console.log('FAIL:', m); } else consol
   const n0 = d.querySelectorAll('#tbody-teams tr').length;
   const q = d.querySelector('#tq'); q.value = 'duke'; q.dispatchEvent(new w.Event('input', { bubbles: true }));
   ok(n0 > 100 && d.querySelectorAll('#tbody-teams tr').length < 5, 'team search filters');
+  // games still to play (live week only)
+  const liveWeek = J.weeks.find(x => x.status === 'live' && /^\d+$/.test(x.id));
+  w.location.hash = '#weekly'; await wait(30);
+  if (liveWeek) {
+    d.querySelector('[data-week="' + liveWeek.id + '"]').click();
+    ok(d.querySelectorAll('.left').length > 5, 'N left shown next to players in the live week');
+    const withLeft = [...d.querySelectorAll('tr.prow')].find(r => r.querySelector('.left'));
+    withLeft.click();
+    ok(/Still to play \(\d+\)/.test(withLeft.nextElementSibling.textContent) && withLeft.nextElementSibling.textContent.includes('Time (ET)'), 'Still to play list in expanded row');
+  }
+  d.querySelector('[data-week="3"]').click();
+  ok(d.querySelectorAll('.left').length === 0 && !/Still to play/.test(text()), 'no remaining-games list for a finished week');
+  w.location.hash = '#teams'; await wait(30);
+  ok(/Next game/.test(text()), 'teams tab has a Next game column');
   w.location.hash = '#money'; await wait(30);
   d.querySelector('tr.prow').click();
   ok(/Credit\/\(debt\)/.test(text()) && /Automatic|Nothing yet/.test(text()), 'money tab breakdown');
