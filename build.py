@@ -266,10 +266,42 @@ def unwrap_list(data):
 
 
 def et_date(start, tz):
+    if "T" not in str(start):
+        return dt.date.fromisoformat(str(start)[:10])  # a plain date has no time to convert
     d = dt.datetime.fromisoformat(str(start).replace("Z", "+00:00"))
     if d.tzinfo is None:
         d = d.replace(tzinfo=dt.timezone.utc)
     return d.astimezone(tz).date()
+
+
+def is_finished(g):
+    """A normalized game with both scores and a final (or blank) status."""
+    if g.get("home_pts") is None or g.get("away_pts") is None:
+        return False
+    st = (g.get("status") or "").lower()
+    return (not st) or "final" in st
+
+
+def et_time(start, tz):
+    """'7:00 PM' in Eastern time, or None when the source gave only a date."""
+    s = str(start)
+    if "T" not in s:
+        return None
+    d = dt.datetime.fromisoformat(s.replace("Z", "+00:00"))
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=dt.timezone.utc)
+    d = d.astimezone(tz)
+    return f"{d.hour % 12 or 12}:{d.minute:02d} {'AM' if d.hour < 12 else 'PM'}"
+
+
+def fetch_end(weeks, today):
+    """Last date to request: two days past the end of the current week (dates are midnight UTC)."""
+    cur = weeks[0]
+    for w in weeks:
+        if today >= w["start"]:
+            cur = w
+    last = cur["end"] or today
+    return max(last, today) + dt.timedelta(days=2)
 
 
 def team_names_from_api(data):
@@ -281,7 +313,7 @@ def team_names_from_api(data):
     return sorted(set(out))
 
 
-def load_games_and_teams(args, season_start, today, cache_dir):
+def load_games_and_teams(args, season_start, today, cache_dir, end=None):
     """Return (list of normalized games, list of Division I school names)."""
     if args.games_file:
         with open(args.games_file, encoding="utf-8") as f:
@@ -315,12 +347,12 @@ def load_games_and_teams(args, season_start, today, cache_dir):
 
     if by_id:
         last = max((dt.datetime.fromisoformat(str(g["start"]).replace("Z", "+00:00")).date()
-                    for g in by_id.values() if g.get("start")), default=None)
+                    for g in by_id.values() if g.get("start") and is_finished(g)), default=None)
         start = last - dt.timedelta(days=3) if last else season_start - dt.timedelta(days=1)
     else:
         start = season_start - dt.timedelta(days=1)
     # Dates are read as midnight UTC, so end two days out to include tonight's late games.
-    end = today + dt.timedelta(days=2)
+    end = end or today + dt.timedelta(days=2)
     fresh = http_get_json("/games", {"startDateRange": start.isoformat(),
                                      "endDateRange": end.isoformat()}, key)
     for g in unwrap_list(fresh):
@@ -601,6 +633,45 @@ def compute(L, games_raw, teams, today):
         up = [w for w in weeks if w["status"] == "upcoming"]
         current = up[0] if up else weeks[-1]
 
+    # ---- games still to play (feeds the "Still to play" lists) ----
+    skip_status = re.compile(r"cancel|postpon|suspend|forfeit|no contest", re.I)
+    up_by_team, seen_up = defaultdict(list), set()
+    for g in games_raw:
+        if not (g["home"] and g["away"] and g["start"]):
+            continue
+        if skip_status.search(g["status"] or ""):
+            continue
+        try:
+            d = et_date(g["start"], tz)
+        except ValueError:
+            continue
+        # not finished yet, or dated after "today" (a finished game after --today is "not played yet")
+        if d < today or (is_finished(g) and d == today):
+            continue
+        gid = g["id"] if g["id"] is not None else (g["start"], g["home"], g["away"])
+        if gid in seen_up:
+            continue
+        seen_up.add(gid)
+        tm = et_time(g["start"], tz)
+        for me, opp, opp_conf in ((g["home"], g["away"], g["away_conf"]), (g["away"], g["home"], g["home_conf"])):
+            up_by_team[data_to_our.get(me, me)].append({
+                "d": d.isoformat(), "tm": tm, "o": data_to_our.get(opp, opp),
+                "d1": (opp in teams_set) or bool(opp_conf), "wk": week_of(d), "_k": str(g["start"])})
+    for lst in up_by_team.values():
+        lst.sort(key=lambda x: (x["d"], x["_k"]))
+
+    def clean(x, **extra):
+        return {k: v for k, v in x.items() if k not in ("_k", "wk")} | extra
+
+    def upcoming_for(p, wid):
+        half = weeks[week_idx[wid]]["half"]
+        out = []
+        for row in roster[p]:
+            team = row["team2"] if half == 2 else row["team1"]
+            out.extend(clean(x, t=team) | {"_k": x["_k"]} for x in up_by_team.get(team, []) if x["wk"] == wid)
+        out.sort(key=lambda x: (x["d"], x["_k"], x["t"]))
+        return [{k: v for k, v in x.items() if k != "_k"} for x in out]
+
     # ---- player x week ----
     pw_cache = {}
 
@@ -652,9 +723,11 @@ def compute(L, games_raw, teams, today):
         rows = []
         for e in ranked:
             r = pweek(e["player"], w["id"])
+            ups = upcoming_for(e["player"], w["id"]) if w["status"] == "live" else []
             rows.append({"player": e["player"], "house": e["house"], "label": e["label"], "place": e["place"],
                          "w": e["w"], "l": e["l"], "pct": pct_num(e["w"], e["l"]),
-                         "prize": prizes.get(e["player"], 0), "games": r["games"]})
+                         "prize": prizes.get(e["player"], 0), "games": r["games"],
+                         "up": ups, "left": len(ups)})
             if w["status"] == "final" and prizes.get(e["player"]):
                 place_txt = ordinal(e["place"]) + (" (tied)" if e["tied"] else "")
                 weekly_money[e["player"]].append({
@@ -793,8 +866,10 @@ def compute(L, games_raw, teams, today):
         o2 = [p for p in order if any(r["team2"] == t for r in roster[p])]
         owners = [{"player": p, "halves": ("both" if p in o1 and p in o2 else "1" if p in o1 else "2")}
                   for p in order if p in o1 or p in o2]
+        nxt = up_by_team.get(t)
         team_rows.append({"team": t, "h1": list(team_half[1].get(t, [0, 0])),
-                          "h2": list(team_half[2].get(t, [0, 0])), "owners": owners})
+                          "h2": list(team_half[2].get(t, [0, 0])), "owners": owners,
+                          "next": clean(nxt[0]) if nxt else None})
         if games and today >= weeks[0]["start"] and t not in team_half[1] and t not in team_half[2]:
             who = ", ".join(sorted({p for p in order for r in roster[p] if t in (r["team1"], r["team2"])}))
             notes.append(f"No games found for {t} (drafted by {who}). Check the spelling in "
@@ -1061,7 +1136,8 @@ def run(args):
     S = L["settings"]
     tz = ZoneInfo(S.get("timezone", "America/New_York"))
     today = dt.date.fromisoformat(args.today) if args.today else dt.datetime.now(tz).date()
-    games, teams = load_games_and_teams(args, L["weeks"][0]["start"], today, args.cache_dir)
+    games, teams = load_games_and_teams(args, L["weeks"][0]["start"], today, args.cache_dir,
+                                        end=fetch_end(L["weeks"], today))
     data = compute(L, games, teams, today)
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as f:
