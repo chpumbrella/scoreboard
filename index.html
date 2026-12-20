@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHP college basketball wins pool</title>
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F2F5F9; --surface:#FFFFFF; --ink:#13213C; --muted:#5A6781; --line:#DCE2EC;
+  --maroon:#7B1E2B; --cream:#F7ECD3; --maple:#D9631E; --green:#1B7A4B; --red:#B3261E;
+  --hl:#FFF0D2; --chip:#E8EDF5;
+  --display:"Big Shoulders Display","Arial Narrow","Helvetica Neue",Impact,sans-serif;
+  --text:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0D1320; --surface:#151D2E; --ink:#E8EDF6; --muted:#9AA7BF; --line:#26324A;
+    --maroon:#8F2433; --maple:#F08A3C; --green:#4CC38A; --red:#FF8A80;
+    --hl:#33260F; --chip:#1E2940;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.45 var(--text);font-variant-numeric:tabular-nums}
+.wrap{max-width:980px;margin:0 auto;padding:0 14px}
+header.top{padding:18px 0 10px}
+header.top .wrap{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand h1{margin:0;font:800 54px/0.9 var(--display);letter-spacing:.01em}
+.brand p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.hlpick{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:3px}
+.hlpick select{font:500 14px var(--text);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-width:150px}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;overflow-x:auto;scrollbar-width:none}
+nav.tabs a{flex:0 0 auto;padding:12px 14px;color:var(--muted);text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
+nav.tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--maple)}
+nav.tabs a:hover{color:var(--ink)}
+:focus-visible{outline:2px solid var(--maple);outline-offset:2px}
+main{padding:14px 0 30px;min-height:60vh}
+h2{font:800 30px/1 var(--display);margin:26px 0 10px}
+h3{font:600 22px/1.1 var(--display);margin:22px 0 8px}
+h4{font:600 15px/1.2 var(--text);margin:0 0 6px}
+.lead{color:var(--muted);margin:4px 0 12px;max-width:68ch}
+.empty{padding:26px 0;color:var(--muted)}
+
+/* rafter banners: the one memorable element */
+.rafter{margin:14px 0 16px;border-top:2px dashed var(--muted);padding-top:0}
+.pennants{display:flex;flex-wrap:wrap;gap:12px;margin-top:-2px}
+.pennant{position:relative;flex:1 1 150px;max-width:230px;background:var(--maroon);color:var(--cream);
+  padding:16px 14px 40px;clip-path:polygon(0 0,100% 0,100% 100%,50% 86%,0 100%);
+  transform-origin:top center;animation:drop .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*110ms)}
+.pennant small{display:block;font-size:12px;opacity:.85}
+.pennant strong{display:block;font:800 30px/1 var(--display);margin:3px 0 2px;overflow-wrap:anywhere}
+.pennant span{font-size:14px;font-weight:600}
+.pennant.is-hl{outline:0;box-shadow:inset 0 -6px 0 var(--maple)}
+@keyframes drop{from{transform:translateY(-70%) rotate(-2deg);opacity:0}60%{transform:translateY(3%) rotate(.8deg);opacity:1}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.pennant{animation:none}}
+
+/* controls */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface);margin:6px 0 12px}
+.seg button{font:600 14px var(--text);color:var(--muted);background:none;border:0;padding:8px 14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--surface)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:thin}
+.chip{flex:0 0 auto;min-width:42px;font:600 14px var(--text);color:var(--ink);background:var(--chip);border:1px solid transparent;border-radius:999px;padding:7px 12px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--maple);color:#fff}
+.chip.live:not([aria-pressed=true]){border-color:var(--maple)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--chip);color:var(--muted);vertical-align:middle;margin-left:6px}
+.badge.live{background:var(--maple);color:#fff}
+.badge.final{background:var(--ink);color:var(--surface)}
+input.search{font:400 16px var(--text);width:100%;max-width:420px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);margin:6px 0 10px}
+
+/* tables */
+.tablewrap{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child>td{border-bottom:0}
+.num{text-align:right;white-space:nowrap}
+th.num{text-align:right}
+td.place{width:46px;font-weight:700;color:var(--muted)}
+td.name{font-weight:600}
+.rowbtn{all:unset;cursor:pointer;font-weight:600}
+.rowbtn:focus-visible{outline:2px solid var(--maple);outline-offset:2px}
+.rowbtn::after{content:"";display:inline-block;margin-left:7px;width:6px;height:6px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform .15s}
+.rowbtn[aria-expanded=true]::after{transform:rotate(-135deg) translateY(-1px)}
+tr.prow{cursor:pointer}
+tr.house td{color:var(--muted);font-style:italic}
+tr.hl>td{background:var(--hl)}
+tr.hl>td:first-child{box-shadow:inset 4px 0 0 var(--maple)}
+tr.detail>td{background:color-mix(in srgb,var(--chip) 45%,var(--surface));padding:12px 14px}
+tr.detail.hl>td{background:color-mix(in srgb,var(--hl) 50%,var(--surface))}
+.money{color:var(--green);font-weight:700}
+.neg{color:var(--red)}
+.muted{color:var(--muted)}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--chip);color:var(--muted);margin-left:6px;vertical-align:1px}
+.tag.auto{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}
+.tag.warn{background:var(--maple);color:#fff}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+ol.roster{margin:0;padding:0;list-style:none}
+ol.roster li{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+ol.roster li.dropped .t{text-decoration:line-through;color:var(--muted)}
+.legend{font-size:13px;color:var(--muted);margin:8px 2px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+.card h4{font:600 20px/1 var(--display);margin-bottom:6px}
+.card ul{list-style:none;margin:0;padding:0}
+.card li{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+
+/* cup bracket */
+.bracket{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 12px;align-items:stretch}
+.round{flex:0 0 232px;display:flex;flex-direction:column}
+.round>h4{font:600 18px/1 var(--display);margin-bottom:8px}
+.round .ms{display:flex;flex-direction:column;justify-content:space-around;gap:8px;flex:1}
+.match{background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.side{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 9px;border-bottom:1px solid var(--line)}
+.side:last-of-type{border-bottom:0}
+.side.win{font-weight:700}
+.side.win .nm::before{content:"✓ ";color:var(--green)}
+.side.hl{background:var(--hl);box-shadow:inset 4px 0 0 var(--maple)}
+.side .rec{color:var(--muted);font-size:13px}
+.mnote{font-size:12px;color:var(--muted);padding:4px 9px;background:color-mix(in srgb,var(--chip) 45%,var(--surface))}
+.lead-tag{font-size:11px;font-weight:700;color:#fff;background:var(--maple);border-radius:999px;padding:1px 7px;margin-left:5px}
+.block-tag{font-size:11px;font-weight:700;color:#fff;background:var(--red);border-radius:999px;padding:1px 8px;margin-left:6px}
+details.fold{margin:10px 0;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+details.fold>summary{cursor:pointer;padding:11px 14px;font-weight:600}
+details.fold>.inner{padding:0 14px 12px}
+.out td{color:var(--muted)}
+.hof-pennants{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 18px}
+.hof-pennants .pennant{flex:0 1 150px}
+.md h2{font-size:28px}
+.md p,.md li{max-width:72ch}
+.md ul{padding-left:20px}
+footer{border-top:1px solid var(--line);padding:16px 0 40px;color:var(--muted);font-size:13px}
+footer details{margin-top:8px}
+footer li{margin:4px 0}
+@media (max-width:620px){
+  .brand h1{font-size:44px}
+  .hide-sm{display:none}
+  .cols2{grid-template-columns:1fr}
+  td,th{padding:8px 7px}
+  .pennant strong{font-size:26px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><h1 id="league-name">CHP</h1><p id="league-sub">college basketball wins pool</p></div>
+    <label class="hlpick">Highlight<select id="hl" aria-label="Highlight a player everywhere"></select></label>
+  </div>
+</header>
+<nav class="tabs" aria-label="Sections"><div class="wrap" id="tabs"></div></nav>
+<main><div class="wrap" id="view"><p class="empty">Loading the latest standings…</p></div></main>
+<footer><div class="wrap" id="foot"></div></footer>
+
+<script>
+(function(){
+"use strict";
+var TABS=[["standings","Standings"],["weekly","Weekly"],["teams","Teams"],["money","Money"],["cup","Cup"],["misc","Misc Prizes"],["hall","Hall of Fame"]];
+var state={data:null,tab:"standings",view:"season",week:null,open:{},hl:"",teamQuery:""};
+try{state.hl=localStorage.getItem("chp-highlight")||""}catch(e){}
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function rec(w,l){return w+"–"+l}
+function pct(p){return p==null?"—":(p>=1?"1.000":p.toFixed(3).replace(/^0/,""))}
+function usd(n){var r=Math.round(n*100)/100;return "$"+(Number.isInteger(r)?r:r.toFixed(2))}
+function usdSigned(n){return n<0?"−"+usd(-n):usd(n)}
+function day(iso){var d=new Date(iso+"T12:00:00");return d.toLocaleDateString(undefined,{month:"short",day:"numeric"})}
+function dayLong(iso){var d=new Date(iso+"T12:00:00");return d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})}
+function isHl(p){return state.hl&&state.hl===p}
+function hlc(p){return isHl(p)?" hl":""}
+function byId(list,id){for(var i=0;i<list.length;i++)if(list[i].id===id)return list[i]}
+function realRows(rows){return rows.filter(function(r){return !r.house})}
+
+/* ---------- rafter banners ---------- */
+function pennants(list,cls){
+  if(!list.length)return "";
+  return '<div class="rafter" role="list"><div class="pennants'+(cls?" "+cls:"")+'">'+list.map(function(b,i){
+    return '<div class="pennant'+(b.who&&b.who.some(isHl)?" is-hl":"")+'" role="listitem" style="--i:'+i+'"><small>'+esc(b.label)+'</small><strong>'+esc(b.name)+'</strong><span>'+esc(b.sub||"")+'</span></div>';
+  }).join("")+'</div></div>';
+}
+function banners(){
+  var d=state.data,out=[];
+  var s=realRows(d.standings.season);
+  if(s.length&&s[0].w+s[0].l>0){
+    var top=s.filter(function(r){return r.place===1});
+    out.push({label:"Season leader",name:top.map(function(r){return r.player}).join(" & "),sub:rec(top[0].w,top[0].l)+"  "+pct(top[0].pct),who:top.map(function(r){return r.player})});
+  }
+  var wk=byId(d.weeks,d.current_week);
+  if(wk){
+    var wr=realRows(wk.rows).filter(function(r){return r.w+r.l>0});
+    if(wr.length){var tp=wr.filter(function(r){return r.place===1});
+      out.push({label:wk.label+(wk.status==="live"?" leader (so far)":" leader"),name:tp.map(function(r){return r.player}).join(" & "),sub:rec(tp[0].w,tp[0].l),who:tp.map(function(r){return r.player})});}
+  }
+  return pennants(out.concat(champBanners()));
+}
+function champBanners(){
+  var d=state.data,out=[];
+  if(d.cup.champion)out.push({label:"Hebert Cup champion",name:d.cup.champion,sub:"over "+d.cup.runner_up,who:[d.cup.champion]});
+  if(d.guillotine.champion)out.push({label:"Napoleon Dynamite champion",name:d.guillotine.champion,sub:"last one standing",who:[d.guillotine.champion]});
+  return out;
+}
+
+/* ---------- Standings ---------- */
+function rosterList(slots){
+  return '<ol class="roster">'+slots.map(function(s){
+    return '<li class="'+(s.dropped?"dropped":"")+'"><span class="t">#'+s.pick+" "+esc(s.team)+(s.redraft?'<span class="tag">redraft pick</span>':"")+(s.dropped?'<span class="tag">dropped</span>':"")+'</span><span>'+rec(s.w,s.l)+"</span></li>";
+  }).join("")+"</ol>";
+}
+function standings(){
+  var d=state.data,v=state.view,rows=d.standings[v];
+  var toggle='<div class="seg" role="group" aria-label="Standings view">'+[["season","Season"],["h1","1st half"],["h2","2nd half"]].map(function(x){
+    return '<button data-view="'+x[0]+'" aria-pressed="'+(v===x[0])+'">'+x[1]+"</button>"}).join("")+"</div>";
+  var body=rows.map(function(r){
+    var key="s:"+v+":"+r.player,open=!!state.open[key];
+    return '<tr class="prow'+(r.house?" house":"")+hlc(r.player)+'" data-key="'+esc(key)+'" data-p="'+esc(r.player)+'">'+
+      '<td class="place">'+esc(r.label)+'</td><td class="name"><button class="rowbtn" aria-expanded="'+open+'">'+esc(r.player)+"</button></td>"+
+      '<td class="num">'+rec(r.w,r.l)+'</td><td class="num">'+pct(r.pct)+'</td>'+
+      '<td class="num hide-sm">'+rec(r.h1[0],r.h1[1])+'</td><td class="num hide-sm">'+rec(r.h2[0],r.h2[1])+'</td>'+
+      '<td class="num money">'+(v==="season"&&r.would_win?usd(r.would_win):"")+"</td></tr>"+
+      '<tr class="detail'+hlc(r.player)+'" data-p="'+esc(r.player)+'"'+(open?"":" hidden")+'><td colspan="7"><div class="cols2"><div><h4>1st half</h4>'+rosterList(r.r1)+'</div><div><h4>2nd half</h4>'+rosterList(r.r2)+"</div></div></td></tr>";
+  }).join("");
+  var note=v==="season"?(d.season_final?"Season prizes are final.":"“Would win” shows what each place pays if the season ended today. It is paid after the NCAA championship game."):"Each half counts a player’s best 9 of 10 teams.";
+  return banners()+toggle+'<div class="tablewrap"><table><thead><tr><th>Place</th><th>Player</th><th class="num">W–L</th><th class="num">Pct</th><th class="num hide-sm">1st half</th><th class="num hide-sm">2nd half</th><th class="num">Would win</th></tr></thead><tbody>'+body+"</tbody></table></div><p class=\"legend\">"+note+" Tap a player to see both rosters.</p>";
+}
+
+/* ---------- Weekly ---------- */
+function weekly(){
+  var d=state.data,w=byId(d.weeks,state.week||d.current_week);
+  var chips='<div class="chips" id="chips" role="group" aria-label="Weeks">'+d.weeks.map(function(x){
+    return '<button class="chip'+(x.status==="live"?" live":"")+'" data-week="'+esc(x.id)+'" aria-pressed="'+(x.id===w.id)+'" title="'+esc(x.label)+'">'+(/^\d+$/.test(x.id)?x.id:"Post")+"</button>"}).join("")+"</div>";
+  var range=w.end?day(w.start)+" – "+day(w.end):"from "+day(w.start);
+  var badge=w.status==="final"?'<span class="badge final">Final</span>':w.status==="live"?'<span class="badge live">In progress</span>':'<span class="badge">Upcoming</span>';
+  var out=chips+"<h2>"+esc(w.label)+badge+'</h2><p class="lead">'+range+(w.prize?"":" · no weekly prize")+"</p>";
+  if(w.status==="upcoming"){out+='<p class="empty">This week starts '+dayLong(w.start)+".</p>"}
+  else{
+    var live=w.status==="live";
+    var body=w.rows.map(function(r){
+      var key="w:"+w.id+":"+r.player,open=!!state.open[key];
+      var prize=r.prize?(live?'<span class="muted">Would win </span>':"")+usd(r.prize):"";
+      var games=r.games.length?'<table><thead><tr><th>Date</th><th>Team</th><th>Result</th><th>Opponent</th><th class="num">Score</th></tr></thead><tbody>'+r.games.map(function(g){
+        return "<tr><td>"+day(g.d)+"</td><td>"+esc(g.t)+"</td><td><b>"+g.r+"</b></td><td>"+esc(g.o)+'</td><td class="num">'+esc(g.s)+"</td></tr>"}).join("")+"</tbody></table>":'<span class="muted">No games yet.</span>';
+      return '<tr class="prow'+(r.house?" house":"")+hlc(r.player)+'" data-key="'+esc(key)+'" data-p="'+esc(r.player)+'"><td class="place">'+esc(r.label)+'</td><td class="name"><button class="rowbtn" aria-expanded="'+open+'">'+esc(r.player)+'</button></td><td class="num">'+rec(r.w,r.l)+'</td><td class="num">'+pct(r.pct)+'</td><td class="num money">'+prize+"</td></tr>"+
+        '<tr class="detail'+hlc(r.player)+'" data-p="'+esc(r.player)+'"'+(open?"":" hidden")+'><td colspan="5">'+games+"</td></tr>";
+    }).join("");
+    out+='<div class="tablewrap"><table><thead><tr><th>Place</th><th>Player</th><th class="num">W–L</th><th class="num">Pct</th><th class="num">'+(w.prize?(live?"Would win":"Prize"):"")+"</th></tr></thead><tbody>"+body+'</tbody></table></div><p class="legend"><b>W*</b> is a win over a team outside Division I. It is shown but does not count. Losses always count.</p>';
+  }
+  var done=d.weeks.filter(function(x){return x.status==="final"&&x.winners.length}).reverse();
+  if(done.length){
+    out+="<h3>Weekly winners</h3><div class=\"cards\">"+done.map(function(x){
+      return '<div class="card"><h4>'+esc(x.label)+'</h4><ul>'+x.winners.map(function(p){return '<li class="'+hlc(p.player).trim()+'"><span>'+esc(p.player)+' <span class="muted">'+rec(p.w,p.l)+'</span></span><span class="money">'+usd(p.prize)+"</span></li>"}).join("")+"</ul></div>"}).join("")+"</div>";
+  }
+  return out;
+}
+
+/* ---------- Teams ---------- */
+function teamRows(q){
+  q=q.trim().toLowerCase();
+  var rows=state.data.teams.filter(function(t){return !q||t.team.toLowerCase().indexOf(q)>-1||t.owners.some(function(o){return o.player.toLowerCase().indexOf(q)>-1})});
+  if(!rows.length)return '<tr><td colspan="4" class="muted">No team or owner matches “'+esc(q)+"”.</td></tr>";
+  return rows.map(function(t){
+    return "<tr><td class=\"name\">"+esc(t.team)+'</td><td class="num">'+rec(t.h1[0],t.h1[1])+'</td><td class="num">'+rec(t.h2[0],t.h2[1])+"</td><td>"+t.owners.map(function(o){
+      var part=o.halves==="both"?"":' <span class="muted">('+(o.halves==="1"?"1st half":"2nd half")+")</span>";
+      return '<span class="'+(isHl(o.player)?"money":"")+'">'+esc(o.player)+part+"</span>"}).join(", ")+"</td></tr>"}).join("");
+}
+function teams(){
+  return '<h2>Teams</h2><p class="lead">Every drafted team with its record in each half. A second owner is common.</p><input class="search" id="tq" type="search" placeholder="Search a team or an owner" value="'+esc(state.teamQuery)+'" aria-label="Search teams"><div class="tablewrap"><table><thead><tr><th>Team</th><th class="num">1st half</th><th class="num">2nd half</th><th>Owners</th></tr></thead><tbody id="tbody-teams">'+teamRows(state.teamQuery)+"</tbody></table></div>";
+}
+
+/* ---------- Money ---------- */
+function moneyTab(){
+  var d=state.data,rows=d.money.slice().sort(function(a,b){return b.winnings-a.winnings||a.player.localeCompare(b.player)});
+  var body=rows.map(function(m){
+    var key="m:"+m.player,open=!!state.open[key];
+    var items=m.items.length?'<table><thead><tr><th>Item</th><th>Type</th><th class="num">Amount</th></tr></thead><tbody>'+m.items.map(function(i){
+      return "<tr><td>"+esc(i.desc)+(i.auto?'<span class="tag auto">Automatic</span>':"")+(i.note?'<div class="muted" style="font-size:12px">'+esc(i.note)+"</div>":"")+"</td><td>"+esc(i.cat)+'</td><td class="num '+(i.amount<0?"neg":"money")+'">'+usdSigned(i.amount)+"</td></tr>"}).join("")+"</tbody></table>":'<span class="muted">Nothing yet.</span>';
+    return '<tr class="prow'+hlc(m.player)+'" data-key="'+esc(key)+'" data-p="'+esc(m.player)+'"><td class="name"><button class="rowbtn" aria-expanded="'+open+'">'+esc(m.player)+'</button></td><td class="num hide-sm">'+usd(m.weekly)+'</td><td class="num hide-sm">'+usd(m.other)+'</td><td class="num money">'+usd(m.winnings)+'</td><td class="num '+(m.credit<0?"neg":"")+'">'+(m.credit?usdSigned(m.credit):"")+'</td><td class="num"><b class="'+(m.net<0?"neg":"")+'">'+usdSigned(m.net)+"</b></td></tr>"+
+      '<tr class="detail'+hlc(m.player)+'" data-p="'+esc(m.player)+'"'+(open?"":" hidden")+'><td colspan="6">'+items+"</td></tr>";
+  }).join("");
+  var tot=rows.reduce(function(a,m){a.w+=m.winnings;a.c+=m.credit;return a},{w:0,c:0});
+  return '<h2>Money</h2><p class="lead">Prizes are added when they are decided: weekly prizes once a week is final, season prizes after the NCAA championship. Tap a player to see every item.</p><div class="tablewrap"><table><thead><tr><th>Player</th><th class="num hide-sm">Weekly prizes</th><th class="num hide-sm">Other prizes</th><th class="num">Winnings</th><th class="num">Credit/(debt)</th><th class="num">Net</th></tr></thead><tbody>'+body+'</tbody><tfoot><tr><td class="name">Total</td><td class="hide-sm"></td><td class="hide-sm"></td><td class="num money">'+usd(tot.w)+'</td><td class="num">'+usdSigned(tot.c)+'</td><td></td></tr></tfoot></table></div>';
+}
+
+/* ---------- Cup and guillotine ---------- */
+function roundName(n){return n===1?"Final":n===2?"Semifinals":n===4?"Quarterfinals":"Round of "+(n*2)}
+function cupHtml(){
+  var c=state.data.cup;
+  if(!c.rounds.length)return '<p class="empty">The Hebert Cup bracket has not been set up yet.</p>';
+  var cols=c.rounds.map(function(r){
+    var badge=r.status==="final"?'<span class="badge final">Final</span>':r.status==="live"?'<span class="badge live">In progress</span>':"";
+    return '<section class="round" aria-label="'+esc(r.label)+'"><h4>'+esc(r.label)+" · "+roundName(r.matches.length)+badge+'</h4><div class="ms">'+r.matches.map(function(m){
+      function side(s,other){
+        if(s.player===null)return '<div class="side"><span class="muted">Bye</span></div>';
+        if(s.player==="TBD")return '<div class="side"><span class="muted">To be decided</span></div>';
+        var win=m.advanced&&m.winner===s.player&&!m.bye;
+        var recs=s.w==null||m.bye?"":'<span class="rec">'+rec(s.w,s.l)+"</span>";
+        return '<div class="side'+(win?" win":"")+hlc(s.player)+'"><span class="nm">'+esc(s.player)+(m.leader===s.player?'<span class="lead-tag">Leading</span>':"")+"</span>"+recs+"</div>";
+      }
+      var note="";
+      if(m.bye)note='<div class="mnote">'+esc(m.winner)+" advances on a bye</div>";
+      else if(m.flag)note='<div class="mnote"><b>Still tied.</b> The commissioner will decide this one.</div>';
+      else if(m.decided_by&&m.decided_by!=="win %")note='<div class="mnote">'+(m.advanced?"Decided by ":"Leading on ")+esc(m.decided_by)+"</div>";
+      return '<div class="match">'+side(m.a)+side(m.b)+note+"</div>"}).join("")+"</div></section>"}).join("");
+  var summary="";
+  if(c.champion)summary='<p class="lead">Champion <b>'+esc(c.champion)+"</b> ("+usd(40)+"), runner-up <b>"+esc(c.runner_up)+"</b>"+(c.semifinalists.length?", semifinalists "+c.semifinalists.map(esc).join(" and "):"")+".</p>";
+  return summary+'<div class="bracket">'+cols+"</div>";
+}
+function guillotineRows(w){
+  return '<div class="tablewrap"><table><thead><tr><th>Player</th><th class="num">W–L</th><th class="num">Pct</th><th></th></tr></thead><tbody>'+w.rows.map(function(r){
+    var tag=r.state==="block"?'<span class="block-tag">On the block</span>':r.state==="out"?'<span class="tag">Eliminated</span>':r.state==="champion"?'<span class="tag auto">Champion</span>':"";
+    return '<tr class="'+(r.state==="out"?"out":"")+hlc(r.player).trim()+'"><td class="name">'+esc(r.player)+'</td><td class="num">'+rec(r.w,r.l)+'</td><td class="num">'+pct(r.pct)+"</td><td>"+tag+"</td></tr>"}).join("")+"</tbody></table></div>";
+}
+function guillotineHtml(){
+  var g=state.data.guillotine,ws=g.weeks;
+  if(!ws.length)return "";
+  var out="<h2>Napoleon Dynamite guillotine</h2>";
+  var cur=null;
+  ws.forEach(function(w){if(w.rows&&w.status!=="upcoming")cur=w});
+  out+='<p class="lead">Each week the worst records among the players still alive are eliminated. In the final week the best record wins.</p>';
+  if(g.champion)out+='<p class="lead">Champion <b>'+esc(g.champion)+"</b>. Runners-up: "+g.runners_up.map(esc).join(", ")+".</p>";
+  if(cur){
+    out+="<h3>"+esc(cur.label)+(cur.status==="live"?'<span class="badge live">In progress</span>':'<span class="badge final">Final</span>')+"</h3>";
+    if(cur.flag)out+='<p class="lead"><b>A tie at the cutoff is unresolved.</b> The commissioner will settle it.</p>';
+    out+=guillotineRows(cur);
+  }else{
+    out+='<p class="empty">The guillotine starts '+esc(ws[0].label)+".</p>";
+  }
+  var done=ws.filter(function(w){return w.rows&&w!==cur&&w.status==="final"});
+  var elim=ws.filter(function(w){return w.eliminated.length});
+  if(elim.length)out+='<details class="fold"><summary>Eliminated each week</summary><div class="inner"><ul class="plain" style="list-style:none;padding:0;margin:0">'+elim.map(function(w){return "<li><b>"+esc(w.label)+":</b> "+w.eliminated.map(function(p){return '<span class="'+(isHl(p)?"money":"")+'">'+esc(p)+"</span>"}).join(", ")+"</li>"}).join("")+"</ul></div></details>";
+  if(done.length)out+='<details class="fold"><summary>Earlier weeks</summary><div class="inner">'+done.reverse().map(function(w){return "<h4 style=\"margin-top:12px\">"+esc(w.label)+"</h4>"+guillotineRows(w)}).join("")+"</div></details>";
+  if(g.final_four.length&&!g.champion)out+='<p class="legend">Final four: '+g.final_four.map(esc).join(", ")+".</p>";
+  if(g.champion)out+='<p class="legend">Final four: '+g.final_four.map(esc).join(", ")+".</p>";
+  return out;
+}
+function cupTab(){return pennants(champBanners())+"<h2>Hebert Cup</h2><p class=\"lead\">Head-to-head matchups, weeks 2–6. The better win % for the week advances. Ties go to wins, then the prior week, then point differential, then your last picks.</p>"+cupHtml()+guillotineHtml()}
+
+/* ---------- Misc prizes ---------- */
+function inline(s){return esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")}
+function markdown(md){
+  var out=[],list=false,para=[];
+  function flush(){if(para.length){out.push("<p>"+inline(para.join(" "))+"</p>");para=[]}}
+  function endList(){if(list){out.push("</ul>");list=false}}
+  md.split(/\r?\n/).forEach(function(line){
+    var h=/^(#{1,3})\s+(.*)$/.exec(line),b=/^\s*[-*]\s+(.*)$/.exec(line);
+    if(h){flush();endList();var n=Math.min(h[1].length+1,4);out.push("<h"+n+">"+inline(h[2])+"</h"+n+">")}
+    else if(b){flush();if(!list){out.push("<ul>");list=true}out.push("<li>"+inline(b[1])+"</li>")}
+    else if(!line.trim()){flush();endList()}
+    else{endList();para.push(line.trim())}
+  });
+  flush();endList();return out.join("\n");
+}
+function ncaaTable(){
+  var n=state.data.ncaa;
+  if(!n.teams.length)return '<h3>NCAA tournament</h3><p class="empty">The NCAA tournament has not started. Teams will appear here as they reach the Sweet 16, with each owner’s locked-in prize.</p>';
+  return '<h3>NCAA tournament</h3><div class="tablewrap"><table><thead><tr><th>Team</th><th>Status</th><th>Owners</th></tr></thead><tbody>'+n.teams.map(function(t){
+    var owners=t.owners.length?t.owners.map(function(o){
+      return '<span class="'+(isHl(o.player)?"money":"")+'">'+esc(o.player)+(o.last_place?" (last place)":"")+(o.redraft?" (redraft)":"")+"</span>"+(t.decided?' <b class="money">'+usd(o.amount)+"</b>":"")}).join(", "):(t.unowned&&t.decided?'<span class="muted">Unowned. The prize goes to last place once the season is final.</span>':'<span class="muted">Unowned</span>');
+    return "<tr><td class=\"name\">"+esc(t.team)+"</td><td>"+esc(t.status)+"</td><td>"+owners+"</td></tr>"}).join("")+"</tbody></table></div>";
+}
+function resultsCards(){
+  var d=state.data,c=d.cup,g=d.guillotine,cards=[];
+  var cupLines=c.champion?["Champion: "+c.champion,"Runner-up: "+c.runner_up,"Semifinalists: "+c.semifinalists.join(", ")]:["Not decided yet."];
+  cards.push(["Hebert Cup",cupLines]);
+  var gl=g.champion?["Champion: "+g.champion,"Runners-up: "+g.runners_up.join(", ")]:(g.final_four.length?["Final four: "+g.final_four.join(", ")]:["Starts "+(g.weeks.length?g.weeks[0].label:"later")+"."]);
+  cards.push(["Napoleon Dynamite",gl]);
+  var top=realRows(d.standings.season).filter(function(r){return r.would_win}).slice(0,10);
+  cards.push([d.season_final?"Season standings (final)":"Season standings (so far)",top.length?top.map(function(r){return r.label+". "+r.player+" "+usd(r.would_win)}):["No games yet."]]);
+  return "<h3>Results so far</h3><div class=\"cards\">"+cards.map(function(c){return '<div class="card"><h4>'+esc(c[0])+"</h4><ul>"+c[1].map(function(l){return "<li><span>"+esc(l)+"</span></li>"}).join("")+"</ul></div>"}).join("")+"</div>";
+}
+function misc(){return '<div class="md">'+markdown(state.data.misc_md||"")+"</div>"+ncaaTable()+resultsCards()}
+
+/* ---------- Hall of fame ---------- */
+function hall(){
+  var h=state.data.hall;
+  var pens=h.multi.length?'<div class="hof-pennants rafter"><div class="pennants">'+h.multi.map(function(m,i){return '<div class="pennant" style="--i:'+i+'"><small>'+m.titles+" titles</small><strong>"+esc(m.name)+"</strong><span>"+esc(m.seasons.slice(0,3).map(function(s){return s.slice(0,4)}).join(", ")+(m.seasons.length>3?"…":""))+"</span></div>"}).join("")+"</div></div>":"";
+  return "<h2>Hall of Fame</h2>"+pens+'<div class="tablewrap"><table><thead><tr><th>Season</th><th>1st</th><th>2nd</th><th>3rd</th><th>4th</th></tr></thead><tbody>'+h.rows.map(function(r){
+    if(!r.first)return "<tr><td class=\"name\">"+esc(r.season)+'</td><td colspan="4" class="muted">No pool that year</td></tr>';
+    return "<tr><td class=\"name\">"+esc(r.season)+"</td><td><b>"+esc(r.first)+"</b></td><td>"+esc(r.second)+"</td><td>"+esc(r.third)+"</td><td>"+esc(r.fourth)+"</td></tr>"}).join("")+"</tbody></table></div>";
+}
+
+/* ---------- shell ---------- */
+function foot(){
+  var d=state.data,upd="";
+  try{upd=new Date(d.generated).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"})}catch(e){upd=d.generated}
+  var h='<p>Scores from <a href="https://collegebasketballdata.com" style="color:inherit">CollegeBasketballData.com</a>. Updated '+esc(upd)+(d.last_game_date?". Latest game: "+day(d.last_game_date):"")+".</p>";
+  if(d.notes&&d.notes.length)h+='<details><summary>Data notes for the commissioner ('+d.notes.length+")</summary><ul>"+d.notes.map(function(n){return "<li>"+esc(n)+"</li>"}).join("")+"</ul></details>";
+  $("#foot").innerHTML=h;
+}
+function $(s){return document.querySelector(s)}
+var RENDER={standings:standings,weekly:weekly,teams:teams,money:moneyTab,cup:cupTab,misc:misc,hall:hall};
+function render(){
+  var d=state.data;
+  $("#tabs").innerHTML=TABS.map(function(t){return '<a href="#'+t[0]+'"'+(t[0]===state.tab?' aria-current="page"':"")+">"+t[1]+"</a>"}).join("");
+  $("#view").innerHTML=RENDER[state.tab]();
+  if(state.tab==="weekly"){var c=$("#chips"),a=c&&c.querySelector('[aria-pressed="true"]');if(a)c.scrollLeft=a.offsetLeft-c.clientWidth/2+a.clientWidth/2}
+  foot();
+}
+function fillPicker(){
+  var sel=$("#hl");
+  sel.innerHTML='<option value="">No one</option>'+state.data.players.filter(function(p){return !p.house}).map(function(p){return '<option value="'+esc(p.name)+'">'+esc(p.name)+"</option>"}).join("");
+  sel.value=state.hl;
+  if(sel.value!==state.hl){state.hl="";sel.value=""}
+}
+function route(){
+  var t=(location.hash||"").replace(/^#\/?/,"")||"standings";
+  state.tab=RENDER[t]?t:"standings";
+  if(state.data){render();window.scrollTo(0,0)}
+}
+document.addEventListener("click",function(e){
+  var t=e.target;
+  var v=t.closest("[data-view]");if(v){state.view=v.getAttribute("data-view");render();return}
+  var w=t.closest("[data-week]");if(w){state.week=w.getAttribute("data-week");render();return}
+  var row=t.closest("tr.prow");
+  if(row){
+    var key=row.getAttribute("data-key"),detail=row.nextElementSibling,btn=row.querySelector(".rowbtn");
+    state.open[key]=!state.open[key];
+    detail.hidden=!state.open[key];
+    btn.setAttribute("aria-expanded",String(!!state.open[key]));
+  }
+});
+document.addEventListener("input",function(e){
+  if(e.target.id==="tq"){state.teamQuery=e.target.value;$("#tbody-teams").innerHTML=teamRows(state.teamQuery)}
+});
+$("#hl").addEventListener("change",function(e){
+  state.hl=e.target.value;
+  try{localStorage.setItem("chp-highlight",state.hl)}catch(x){}
+  render();
+});
+window.addEventListener("hashchange",route);
+
+fetch("data.json?"+Date.now()).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(d){
+  state.data=d;
+  $("#league-name").textContent=d.league.name;
+  $("#league-sub").textContent=d.league.season+" college basketball wins pool";
+  document.title=d.league.name+" "+d.league.season+" college basketball wins pool";
+  fillPicker();route();
+}).catch(function(err){
+  $("#view").innerHTML='<p class="empty">The standings could not be loaded ('+esc(err.message)+"). Try refreshing in a minute. If this keeps happening, the commissioner should check the Actions tab on GitHub.</p>";
+});
+})();
+</script>
+</body>
+</html>
